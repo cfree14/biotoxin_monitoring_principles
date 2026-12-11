@@ -10,7 +10,7 @@ library(stringr)
 library(tidyverse)
 
 # Directories
-outdir <- "data/merged/processed"
+outdir <- "/Users/cfree/Library/CloudStorage/Dropbox/Chris/UCSB/projects/wc_biotoxin_depuration/data/merged/processed"
 tabledir <- "tables"
 plotdir <- "figures"
 
@@ -78,7 +78,7 @@ g <- ggplot(data, aes(x=toxicity, y=months2clean)) +
 g
 
 # Export 
-ggsave(g, filename=file.path(plotdir, "razor_clam_depuration.png"), 
+ggsave(g, filename=file.path(plotdir, "Fig6_razor_clam_depuration.png"), 
        width=3.5, height=2.5, units="in", dpi=600)
 
 
