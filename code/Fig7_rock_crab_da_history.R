@@ -36,6 +36,7 @@ comm_names <- freeR::uniq(cdfw_orig$comm_name)
 rcrab_names <- comm_names[grepl("rock crab", comm_names)]
 
 # Numnber of years to average over
+min(cdfw_orig$year)
 nyrs <- sum(unique(cdfw_orig$year) < 2015)
 
 # Build block level data
@@ -44,7 +45,8 @@ cdfw <- cdfw_orig %>%
   filter(comm_name %in% rcrab_names & year<2015) %>% 
   # Summarize
   group_by(block_id) %>% 
-  summarize(landings_lbs=sum(landings_lbs, na.rm = T)/nyrs) %>% 
+  summarize(nvessels=n_distinct(vessel_id), 
+            landings_lbs=sum(landings_lbs, na.rm = T)/nyrs) %>% 
   ungroup() %>% 
   # Convert
   mutate(landings_kg=measurements::conv_unit(landings_lbs, "lbs", "kg"),
@@ -61,11 +63,12 @@ blocks <- blocks_orig %>%
 ################################################################################
 
 # Read closure data
-closures_df <- readxl::read_excel("/Users/cfree/Library/CloudStorage/Dropbox/Chris/UCSB/projects/wc_biotoxin_depuration/data/closures/data/rock_crab_closures.xlsx") %>% 
+closures_df_orig <- readxl::read_excel("data/closures/data/rock_crab_closures.xlsx")
+closures_df <- closures_df_orig %>% 
   filter(action=="open")
 
 # Build data
-date1 <- min(closures_df$date)
+date1 <- min(closures_df_orig$date)
 date2 <- max(closures_df$date)
 dates <- seq(date1, date2, "1 day")
 lat1 <- min(closures_df$lat_dd_min)
@@ -132,7 +135,9 @@ base_theme <- theme(axis.text=element_text(size=8),
 # Plot map
 g1 <- ggplot() +
   # Plot blocks
-  geom_sf(data=blocks, mapping=aes(fill=landings_lbs)) +
+  geom_sf(data=blocks %>% filter(nvessels>=3), mapping=aes(fill=landings_lbs)) +
+  # State lines
+  geom_hline(yintercept=38.56666667) +
   # Plot land
   geom_sf(data=world, fill="grey90", color="white", lwd=0.3, inherit.aes = F) +
   geom_sf(data=usa, fill="grey90", color="white", lwd=0.3, inherit.aes = F) +
@@ -184,7 +189,7 @@ g2 <- ggplot() +
                      lim=c(32, 42),
                      expand=F) +
   # X-axis
-  scale_x_date(breaks=seq(ymd("1990-01-01"), 
+  scale_x_date(breaks=seq(ymd("2016-01-01"), 
                           ymd("2025-01-01"), by="1 years"),
                date_label="%Y", 
                lim=c(ymd("2015-06-01"), 
@@ -205,7 +210,7 @@ g2
 
 # Merge
 g <- gridExtra::grid.arrange(g1, g2, nrow=1,
-                             widths=c(0.35, 0.65))
+                             widths=c(0.37, 0.63))
 
 # Export
 ggsave(g, filename=file.path(plotdir, "Fig7_rock_crab_da_history.png"), 

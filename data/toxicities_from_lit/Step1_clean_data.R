@@ -18,6 +18,7 @@ outdir <- "data/toxicities_from_lit/processed"
 da_orig <- readxl::read_excel(file.path(indir, "toxicity_results_from_lit.xlsx"), sheet="DA")
 pst_orig <- readxl::read_excel(file.path(indir, "toxicity_results_from_lit.xlsx"), sheet="PST")
 
+
 # Format DA data
 ################################################################################
 
@@ -35,7 +36,7 @@ da <- da_orig %>%
                          "Pleuronectes vetulus" = "Parophrys vetulus"))
 
 # Check names
-freeR::check_names(da$sci_name)
+#freeR::check_names(da$sci_name)
 
 # Check species
 spp_key <- da %>% 
@@ -45,6 +46,9 @@ freeR::which_duplicated(spp_key$sci_name)
 
 # Tissue
 table(da$tissue)
+
+# Export
+saveRDS(da, file=file.path(outdir, "max_da_observed_in_literature.Rds"))
 
 
 # Format PST data
@@ -66,7 +70,7 @@ pst <- pst_orig %>%
                                     "N/A"="") %>% as.numeric(.))
 
 # Check names
-freeR::check_names(pst$sci_name)
+#freeR::check_names(pst$sci_name)
 
 # Check species
 spp_key <- pst %>% 
@@ -78,9 +82,44 @@ freeR::which_duplicated(spp_key$sci_name)
 table(pst$tissue)
 
 # Export
+saveRDS(pst, file=file.path(outdir, "max_pst_observed_in_literature.Rds"))
+
+
+# Export
 ################################################################################
 
+# Build table
+da_use <- da %>% 
+  # Harvested
+  filter(harvested_yn=="yes") %>% 
+  # Above action level
+  filter(max_toxicity_ppm>20) %>% 
+  # Summarize
+  arrange(comm_name, sci_name, desc(max_toxicity_ppm)) %>% 
+  group_by(comm_name, sci_name, tissue) %>% 
+  summarize(max_toxicity_ppm=max(max_toxicity_ppm),
+            locations=paste(unique(location), collapse=", "),
+            studies=paste(unique(study), collapse=", ")) %>% 
+  ungroup() %>% 
+  # Arrange
+  arrange(desc(max_toxicity_ppm))
+da_use
 
+# Build table
+pst_use <- pst %>% 
+  # Harvested
+  filter(harvested_yn=="yes") %>% 
+  # Above action level
+  filter(max_toxicity_ug100g>40) %>% 
+  # Summarize
+  arrange(comm_name, sci_name, desc(max_toxicity_ug100g)) %>% 
+  group_by(comm_name, sci_name, tissue) %>% 
+  summarize(max_toxicity_ug100g=max(max_toxicity_ug100g),
+            locations=paste(unique(location), collapse=", "),
+            studies=paste(unique(study), collapse=", ")) %>% 
+  ungroup() %>% 
+  # Arrange
+  arrange(desc(max_toxicity_ug100g))
 
 
 
